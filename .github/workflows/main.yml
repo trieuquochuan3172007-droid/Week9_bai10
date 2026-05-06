@@ -1,17 +1,16 @@
-name: Java CI with Maven (Multi-OS & JaCoCo)
+name: Java CI Full Pipeline (Week 9)
 
 on:
   push:
     branches: [ "main" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main" ] # Quan trọng: Để kích hoạt Bài 7 khi tạo PR
 
 jobs:
   build:
     strategy:
       matrix:
-        # BÀI 4: Chạy trên nhiều hệ điều hành để kiểm thử tính tương thích
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest] # Bài 4
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -23,27 +22,33 @@ jobs:
         with:
           java-version: '25'
           distribution: 'temurin'
-          cache: 'maven' # BÀI 6 (Gợi ý): Bật cache để tăng tốc build
+          cache: 'maven' # Bài 6: Tối ưu hóa tốc độ build
 
-      # Bước build và chạy test
       - name: Build and Test with Maven
         run: mvn clean test
 
-      # BÀI 5: Kích hoạt JaCoCo để kiểm tra độ bao phủ code
-      # Lệnh verify sẽ chạy jacoco:check. Nếu coverage < 80%, bản build sẽ báo đỏ (Fail).
+      # BÀI 5: JaCoCo Enforcement[cite: 1]
       - name: Generate JaCoCo Report
         run: mvn verify
 
-      # BÀI 5: Lưu trữ báo cáo JaCoCo thành Artifact để tải về xem[cite: 1]
-      # Chỉ cần upload report từ một hệ điều hành (thường là ubuntu) để tránh trùng lặp.
+      # BÀI 7: Tự động bình luận lỗi Checkstyle vào Pull Request[cite: 1]
+      # Lưu ý: Chỉ chạy bước này trên Linux để tránh bị lặp comment từ nhiều máy ảo
+      - name: Checkstyle Review
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
+        uses: dbelyaev/action-checkstyle@master
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          level: warning
+
+      # Lưu trữ báo cáo JaCoCo (Bài 5)[cite: 1]
       - name: Upload JaCoCo Report
         if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v4
         with:
           name: jacoco-report
-          path: target/site/jacoco/ # Đường dẫn chứa file index.html[cite: 1]
+          path: target/site/jacoco/
 
-      # BÀI 3: Lưu trữ file .jar thực thi sau khi build thành công[cite: 1]
+      # Lưu trữ file thực thi (Bài 3/8)[cite: 1]
       - name: Upload Build Artifact (.jar)
         if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v4
